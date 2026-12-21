@@ -531,10 +531,11 @@ function enrich(t){
  const en=num(t.entry_price),ex=num(t.exit_price);
  let points=null;if(en!=null&&ex!=null)points=(dir==='short'?en-ex:ex-en);
  const tags=Array.isArray(t.tags)?t.tags:[];
+  const tradeType=tags.includes('trade-type:backtesting')?'Backtesting':tags.includes('trade-type:challenge')?'Challenge (Live)':'';
  return Object.assign({},t,{pnl,fees,net,r,rDerived,mist,emo,plan,dir,points,qty:num(t.quantity),dur:num(t.duration_minutes),
   date:String(t.trade_date||'').slice(0,10),time:t.entry_time?String(t.entry_time).slice(0,8):'',
   setupN:(t.setup||'').trim(),acct:(t.account_name||'').trim(),symN:(t.symbol||'').trim(),shots:Array.isArray(t.screenshot_paths)?t.screenshot_paths:[],tags,
-  folders:tags.filter(x=>String(x).startsWith('folder:')).map(x=>x.slice(7)),plainTags:tags.filter(x=>!String(x).startsWith('folder:'))});
+  folders:tags.filter(x=>String(x).startsWith('folder:')).map(x=>x.slice(7)),tradeType,plainTags:tags.filter(x=>!String(x).startsWith('folder:')&&!String(x).startsWith('trade-type:'))});
 }
 const cmpChrono=(a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time);
 function allTrades(){return S.trades.map(enrich)}
@@ -553,7 +554,7 @@ function periodRange(p){
 const PERIODS=[['month','This month'],['lastmonth','Last month'],['week','This week'],['7d','Last 7 days'],['30d','Last 30 days'],['90d','Last 90 days'],['year','This year'],['all','All time']];
 function applyFilters(list,{period=true}={}){
  const [a,b]=period?periodRange(S.f.period):[null,null];
- return list.filter(t=>(!a||t.date>=a)&&(!b||t.date<=b)&&(S.f.account==='all'||t.acct===S.f.account)&&(S.f.symbol==='all'||t.symN===S.f.symbol)&&(S.f.setup==='all'||t.setupN===S.f.setup));
+ return list.filter(t=>(!a||t.date>=a)&&(!b||t.date<=b)&&(S.f.account==='all'||t.acct===S.f.account)&&(S.f.symbol==='all'||t.symN===S.f.symbol)&&(S.f.setup==='all'||t.setupN===S.f.setup)&&((S.f.tradeType||'all')==='all'||t.tradeType===(S.f.tradeType==='backtesting'?'Backtesting':'Challenge (Live)')));
 }
 const view=()=>applyFilters(allTrades());
 function byDay(L){
@@ -875,7 +876,7 @@ function openDetail(id){
  const prose=(k,v)=>v&&String(v).trim()?'<div class="lbl">'+k+'</div><div class="prose">'+esc(v)+'</div>':'';
  const fl=S.settings.folders;
  openModal(mhead(esc(t.symN||'Trade')+' · '+sideBadge(t.dir)+' <span class="'+cls(t.net)+'">'+money(t.net,true)+'</span>')+
- '<div class="kv">'+kv('Date',esc(fmtLong(t.date)))+kv('Entry time',esc(t.time))+kv('Account',esc(t.acct))+kv('Session',esc(t.session))+kv('Setup',t.setupN?setupBadge(t.setupN):'')+kv('Grade',t.grade?gradeBadge(t.grade):'')+kv('Entry',px(num(t.entry_price)))+kv('Stop loss',px(num(t.stop_loss)))+kv('Take profit',px(num(t.take_profit)))+kv('Exit',px(num(t.exit_price)))+kv('Points',t.points==null?'':px(t.points))+kv('Gross P&L',money(t.pnl))+kv('Fees',money(t.fees))+kv('Risk amount',t.risk_amount==null?'':money(t.risk_amount))+kv('R',t.r==null?'':rfmt(t.r,true)+(t.rDerived?' (net ÷ risk)':''))+kv('Duration',t.dur==null?'':fmtDur(t.dur))+(S.has.quantity?kv('Quantity',t.qty):'')+kv('Plan',t.plan==='followed'?'<span class="pos">Followed</span>':t.plan==='broke'?'<span class="neg">Broke plan</span>':'Not reviewed')+kv('Emotion',t.emo.map(x=>'<span class="pill emo">'+esc(x)+'</span>').join(' '))+kv('Daily bias',esc(t.daily_bias))+kv('1H POI',parseList(t.h1_poi).map(x=>'<span class="pill grey">'+esc(x)+'</span>').join(' '))+kv('5M execution',parseList(t.m5_execution).map(x=>'<span class="pill grey">'+esc(x)+'</span>').join(' '))+kv('Tags',t.plainTags.map(x=>'<span class="pill grey">'+esc(x)+'</span>').join(' '))+'</div>'+
+ '<div class="kv">'+kv('Date',esc(fmtLong(t.date)))+kv('Entry time',esc(t.time))+kv('Account',esc(t.acct))+kv('Trade type',esc(t.tradeType||'Unclassified'))+kv('Session',esc(t.session))+kv('Setup',t.setupN?setupBadge(t.setupN):'')+kv('Grade',t.grade?gradeBadge(t.grade):'')+kv('Entry',px(num(t.entry_price)))+kv('Stop loss',px(num(t.stop_loss)))+kv('Take profit',px(num(t.take_profit)))+kv('Exit',px(num(t.exit_price)))+kv('Points',t.points==null?'':px(t.points))+kv('Gross P&L',money(t.pnl))+kv('Fees',money(t.fees))+kv('Risk amount',t.risk_amount==null?'':money(t.risk_amount))+kv('R',t.r==null?'':rfmt(t.r,true)+(t.rDerived?' (net ÷ risk)':''))+kv('Duration',t.dur==null?'':fmtDur(t.dur))+(S.has.quantity?kv('Quantity',t.qty):'')+kv('Plan',t.plan==='followed'?'<span class="pos">Followed</span>':t.plan==='broke'?'<span class="neg">Broke plan</span>':'Not reviewed')+kv('Emotion',t.emo.map(x=>'<span class="pill emo">'+esc(x)+'</span>').join(' '))+kv('Daily bias',esc(t.daily_bias))+kv('1H POI',parseList(t.h1_poi).map(x=>'<span class="pill grey">'+esc(x)+'</span>').join(' '))+kv('5M execution',parseList(t.m5_execution).map(x=>'<span class="pill grey">'+esc(x)+'</span>').join(' '))+kv('Tags',t.plainTags.map(x=>'<span class="pill grey">'+esc(x)+'</span>').join(' '))+'</div>'+
  (t.mist.length?'<div class="lbl">Mistakes</div><div class="rowflex">'+t.mist.map(x=>'<span class="pill mist">'+esc(x)+'</span>').join('')+'</div>':'')+
  prose('Review',t.review)+prose('Notes',t.notes)+
  (t.video_url?'<div class="lbl">Video</div>'+embed(t.video_url):'')+
@@ -917,7 +918,7 @@ function openForm(t){
  const chips=(arr,id)=>'<div class="chips" data-chips="'+id+'">'+arr.map(x=>'<button type="button" class="chip" data-act="chip" data-target="'+id+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
  openModal(mhead(raw?'Edit trade':'Add trade')+
  (raw?'':'<p class="note" style="margin-top:-6px">Have a broker export? <a href="#" data-act="import">Import trades from CSV</a>.</p>')+
- '<form id="tradeForm" autocomplete="off"><div class="fgrid">'+FIELDS.map(field).join('')+(S.has.quantity?'<label class="f">Quantity / contracts<input id="f_quantity" type="number" step="any" value="'+esc(v('quantity'))+'"></label>':'')+
+ '<form id="tradeForm" autocomplete="off"><div class="fgrid">'+FIELDS.map(field).join('')+'<label class="f">Trade type<select id="f_trade_type"><option value="">Select trade type</option><option value="challenge"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:challenge')?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:backtesting')?' selected':'')+'>Backtesting</option></select></label>'+(S.has.quantity?'<label class="f">Quantity / contracts<input id="f_quantity" type="number" step="any" value="'+esc(v('quantity'))+'"></label>':'')+
  (S.has.plan_followed?'<label class="f">Followed plan?<select id="f_plan_followed"><option value="">Auto (from mistakes / review)</option><option value="true"'+(raw&&raw.plan_followed===true?' selected':'')+'>Yes</option><option value="false"'+(raw&&raw.plan_followed===false?' selected':'')+'>No</option></select></label>':'')+
  '<label class="f">Tags (comma separated)<input id="f_tags" value="'+esc(((raw&&raw.tags)||[]).filter(x=>!String(x).startsWith('folder:')).join(', '))+'"></label></div>'+
  '<div class="rowflex" style="margin-top:12px"><button type="button" class="btn sm" data-act="calc">Calculate P&amp;L and R from prices</button><span class="note" id="calcMsg"></span></div>'+
@@ -953,7 +954,7 @@ async function submitTrade(e){
   if(S.has.quantity){const q=$('#f_quantity').value;row.quantity=q===''?null:Number(q)}
   if(S.has.plan_followed){const p=$('#f_plan_followed').value;row.plan_followed=p===''?null:p==='true'}
   const keepFolders=((S.formRaw&&S.formRaw.tags)||[]).filter(x=>String(x).startsWith('folder:'));
-  row.tags=[...$('#f_tags').value.split(',').map(x=>x.trim()).filter(Boolean),...keepFolders];
+  const tradeType=$('#f_trade_type').value;row.tags=[...$('#f_tags').value.split(',').map(x=>x.trim()).filter(Boolean),...keepFolders,...(tradeType?['trade-type:'+tradeType]:[])];
   const files=[...$('#f_files').files];const up=files.length?await uploadFiles(files):[];
   row.screenshot_paths=[...S.formShots,...up];row.updated_at=new Date().toISOString();
   if(S.formId){await api('/rest/v1/trades?id=eq.'+encodeURIComponent(S.formId),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)})}
@@ -1020,7 +1021,7 @@ function renderNav(){
 function filtersHtml(){
  const all=allTrades(),opts=(k,arr,label)=>'<select data-f="'+k+'" aria-label="'+label+'"><option value="all">'+label+'</option>'+arr.map(x=>'<option value="'+esc(x)+'"'+(S.f[k]===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
  const u=a=>[...new Set(a.filter(Boolean))].sort();
- return '<select data-f="period" aria-label="Period">'+PERIODS.map(p=>'<option value="'+p[0]+'"'+(S.f.period===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select>'+opts('account',u(all.map(t=>t.acct)),'All accounts')+opts('symbol',u(all.map(t=>t.symN)),'All symbols')+opts('setup',u(all.map(t=>t.setupN)),'All setups');
+ return '<select data-f="period" aria-label="Period">'+PERIODS.map(p=>'<option value="'+p[0]+'"'+(S.f.period===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select>'+opts('account',u(all.map(t=>t.acct)),'All accounts')+opts('symbol',u(all.map(t=>t.symN)),'All symbols')+opts('setup',u(all.map(t=>t.setupN)),'All setups')+'<select data-f="tradeType" aria-label="Trade type"><option value="all"'+((S.f.tradeType||'all')==='all'?' selected':'')+'>All trade types</option><option value="challenge"'+(S.f.tradeType==='challenge'?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(S.f.tradeType==='backtesting'?' selected':'')+'>Backtesting</option></select>';
 }
 function render(){
  if(!S.user||!S.settings)return;
