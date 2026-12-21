@@ -555,7 +555,6 @@ function periodRange(p){
 const PERIODS=[['month','This month'],['lastmonth','Last month'],['week','This week'],['7d','Last 7 days'],['30d','Last 30 days'],['90d','Last 90 days'],['year','This year'],['all','All time']];
 function applyFilters(list,{period=true}={}){
  const [a,b]=period?periodRange(S.f.period):[null,null];
- const accountMatch=S.f.account==='all'||(S.f.account==='__backtesting__'?t.tradeType==='Backtesting':t.acct===S.f.account);
  return list.filter(t=>(!a||t.date>=a)&&(!b||t.date<=b)&&(S.f.account==='all'||(S.f.account==='__backtesting__'?t.tradeType==='Backtesting':t.acct===S.f.account))&&(S.f.symbol==='all'||t.symN===S.f.symbol)&&(S.f.setup==='all'||t.setupN===S.f.setup)&&((S.f.tradeType||'all')==='all'||t.tradeType===(S.f.tradeType==='backtesting'?'Backtesting':'Challenge (Live)')));
 }
 const view=()=>applyFilters(allTrades());
