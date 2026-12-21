@@ -431,7 +431,7 @@ async function loadSettings(){
  let data=null;
  try{const rows=await api('/rest/v1/journal_settings?select=data&user_id=eq.'+S.user.id);S.has.settings=true;data=rows[0]&&rows[0].data}
  catch(e){if(missingTable(e)){S.has.settings=false;data=lsGet('tjp_local_settings_'+S.user.id)}else{S.has.settings=true;toast('Could not load settings: '+e.message,true)}}
- S.settings=Object.assign(DEFAULTS(),data||{});
+ S.settings=Object.assign(DEFAULTS(),data||{});\n S.settings.poi1hOptions=(S.settings.poi1hOptions||DEFAULTS().poi1hOptions).filter(x=>String(x).toLowerCase()!=='fej');
  const legacy=[...new Set(S.trades.map(t=>String(t.account_name||'').trim()).filter(Boolean))];
  S.settings.accounts=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
  let changed=false;legacy.forEach(a=>{if(!S.settings.accounts.some(x=>String(x).toLowerCase()===a.toLowerCase())){S.settings.accounts.push(a);changed=true}});
@@ -810,7 +810,7 @@ function pgFolder(el,name){
 }
 
 /* ---------------- Settings ---------------- */
-function optionEditor(title,key,placeholder){const values=S.settings[key]||[];return '<div class="card"><h3 style="margin-bottom:8px">'+title+'</h3><div class="rowflex"><input id="new_'+key+'" placeholder="'+placeholder+'" style="max-width:280px"><button class="btn" data-act="add-option" data-key="'+key+'">Add</button></div><div class="list" style="margin-top:8px">'+(values.length?values.map(v=>'<div class="it"><span class="t">'+esc(v)+'</span><button class="btn sm danger" data-act="rm-option" data-key="'+key+'" data-name="'+esc(v)+'">Remove</button></div>').join(''):'<span class="note">No options added yet.</span>')+'</div></div>'}
+function optionEditor(title,key,placeholder){const values=S.settings[key]||[];return '<div class="card"><h3 style="margin-bottom:8px">'+title+'</h3><div class="rowflex"><input id="new_'+key+'" placeholder="'+placeholder+'" style="max-width:280px"><button class="btn" data-act="add-option" data-key="'+key+'">Add</button></div><div class="list" style="margin-top:8px">'+(values.length?values.map((v,i)=>'<div class="it"><span class="t">'+esc(v)+'</span><button type="button" class="btn danger" data-act="rm-option" data-key="'+key+'" data-index="'+i+'">Delete</button></div>').join(''):'<span class="note">No options added yet.</span>')+'</div></div>'}
 function pgConfig(el){
  const all=allTrades(),syms=[...new Set(Object.keys(S.settings.instruments))].sort(),I=S.settings.instruments,fb=S.settings.fallback;
  const inp=(s,k,ph)=>'<input type="number" step="any" data-inst="'+esc(s)+'" data-k="'+k+'" value="'+esc((I[s]||{})[k]??'')+'" placeholder="'+ph+'">';
@@ -861,7 +861,7 @@ function openForm(t){
  const v=k=>raw&&raw[k]!=null?raw[k]:'';
  const field=([k,l,ty])=>{
   let inner;
-  if(ty==='account'||ty==='market'||ty==='poi1h'||ty==='exec5m'){const list=ty==='account'?S.settings.accounts:ty==='market'?Object.keys(S.settings.instruments):ty==='poi1h'?S.settings.poi1hOptions:S.settings.execution5mOptions;const current=String(v(k)||'');const opts=[...list];if(current&&!opts.some(x=>String(x).toLowerCase()===current.toLowerCase()))opts.unshift(current);inner='<select id="f_'+k+'"><option value="">Select '+(ty==='account'?'account':ty==='market'?'market':ty==='poi1h'?'1H point of interest':'5M execution')+'</option>'+opts.map(o=>'<option value="'+esc(o)+'"'+(current.toLowerCase()===String(o).toLowerCase()?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';}
+  if(ty==='account'||ty==='market'||ty==='poi1h'||ty==='exec5m'){const list=ty==='account'?S.settings.accounts:ty==='market'?Object.keys(S.settings.instruments):ty==='poi1h'?S.settings.poi1hOptions:S.settings.execution5mOptions;const current=String(v(k)||'');const opts=[...list];if(current&&!opts.some(x=>String(x).toLowerCase()===current.toLowerCase()))opts.unshift(current);inner='<select id="f_'+k+'"><option value="">Select '+(ty==='account'?'account':ty==='market'?'market':ty==='poi1h'?'1H point of interest':'5M execution')+'</option>'+opts.map(o=>'<option value="'+esc(o)+'"'+(current.toLowerCase()===String(o).toLowerCase()?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'+(ty==='poi1h'||ty==='exec5m'?'<div class="rowflex" style="margin-top:6px"><input id="inline_'+k+'" placeholder="Type a new '+(ty==='poi1h'?'1H POI':'5M execution')+'" style="max-width:220px"><button type="button" class="btn sm" data-act="inline-add-option" data-key="'+(ty==='poi1h'?'poi1hOptions':'execution5mOptions')+'" data-field="'+k+'">Add</button></div>':'');}
   else if(ty.startsWith('sel:'))inner='<select id="f_'+k+'"><option value="">—</option>'+ty.slice(4).split(',').map(o=>'<option'+(String(v(k)).toLowerCase()===o.toLowerCase()?' selected':'')+'>'+o+'</option>').join('')+'</select>';
   else if(ty==='grade')inner='<select id="f_'+k+'"><option value="">—</option>'+GRADES.map(g=>'<option'+(v(k)===g?' selected':'')+'>'+g+'</option>').join('')+'</select>';
   else if(ty==='setup')inner='<input id="f_'+k+'" list="setupList" value="'+esc(v(k))+'" placeholder="Setup name"><datalist id="setupList">'+allSetups(allTrades()).map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>';
@@ -1095,7 +1095,7 @@ document.addEventListener('click',e=>{
   case 'rm-setup':S.settings.setups=S.settings.setups.filter(x=>x!==t.dataset.name);saveSettings(true);render();break;
   case 'add-inst':{const v=$('#newInst').value.trim();if(v){S.settings.instruments[v]=S.settings.instruments[v]||{};saveSettings(true);render()}break}
   case 'add-option':{const k=t.dataset.key,v=$('#new_'+k).value.trim();if(v){S.settings[k]=S.settings[k]||[];if(!S.settings[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.settings[k].push(v);saveSettings(true);render()}break}
-  case 'rm-option':{const k=t.dataset.key,n=t.dataset.name;if(confirm('Remove "'+n+'" from this dropdown? Existing trades will keep their saved value.')){S.settings[k]=(S.settings[k]||[]).filter(x=>x!==n);saveSettings(true);render()}break}
+  case 'rm-option':{const k=t.dataset.key,i=Number(t.dataset.index);if(Number.isInteger(i)&&i>=0){S.settings[k]=(S.settings[k]||[]).filter((_,j)=>j!==i);saveSettings(true);render()}break}\n  case 'inline-add-option':{const k=t.dataset.key,field=t.dataset.field,input=$('#inline_'+field),v=input.value.trim();if(v){S.settings[k]=S.settings[k]||[];if(!S.settings[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.settings[k].push(v);saveSettings(true);const sel=$('#f_'+field);if(sel){sel.innerHTML='<option value="">Select</option>'+S.settings[k].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');sel.value=v;}input.value='';toast('Option added.');}break}
   case 'new-note':{const n={id:uid(),title:'',body:'',updated:Date.now()};S.settings.notes.unshift(n);S.nbSel=n.id;saveSettings(true);render();break}
   case 'sel-note':S.nbSel=t.dataset.id;render();break;
   case 'del-note':if(confirm('Delete this note?')){S.settings.notes=S.settings.notes.filter(n=>n.id!==S.nbSel);S.nbSel=null;saveSettings(true);render()}break;
