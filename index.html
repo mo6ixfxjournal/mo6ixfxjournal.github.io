@@ -531,7 +531,8 @@ function enrich(t){
  const en=num(t.entry_price),ex=num(t.exit_price);
  let points=null;if(en!=null&&ex!=null)points=(dir==='short'?en-ex:ex-en);
  const tags=Array.isArray(t.tags)?t.tags:[];
-  const tradeType=tags.includes('trade-type:backtesting')?'Backtesting':tags.includes('trade-type:challenge')?'Challenge (Live)':'';
+ const accountName=String(t.account_name||'').trim();
+ const tradeType=tags.includes('trade-type:backtesting')?'Backtesting':tags.includes('trade-type:challenge')?'Challenge (Live)':accountName.toLowerCase()==='10k challenge'?'Challenge (Live)':'';
  return Object.assign({},t,{pnl,fees,net,r,rDerived,mist,emo,plan,dir,points,qty:num(t.quantity),dur:num(t.duration_minutes),
   date:String(t.trade_date||'').slice(0,10),time:t.entry_time?String(t.entry_time).slice(0,8):'',
   setupN:(t.setup||'').trim(),acct:(t.account_name||'').trim(),symN:(t.symbol||'').trim(),shots:Array.isArray(t.screenshot_paths)?t.screenshot_paths:[],tags,
@@ -554,7 +555,8 @@ function periodRange(p){
 const PERIODS=[['month','This month'],['lastmonth','Last month'],['week','This week'],['7d','Last 7 days'],['30d','Last 30 days'],['90d','Last 90 days'],['year','This year'],['all','All time']];
 function applyFilters(list,{period=true}={}){
  const [a,b]=period?periodRange(S.f.period):[null,null];
- return list.filter(t=>(!a||t.date>=a)&&(!b||t.date<=b)&&(S.f.account==='all'||t.acct===S.f.account)&&(S.f.symbol==='all'||t.symN===S.f.symbol)&&(S.f.setup==='all'||t.setupN===S.f.setup)&&((S.f.tradeType||'all')==='all'||t.tradeType===(S.f.tradeType==='backtesting'?'Backtesting':'Challenge (Live)')));
+ const accountMatch=S.f.account==='all'||(S.f.account==='__backtesting__'?t.tradeType==='Backtesting':t.acct===S.f.account);
+ return list.filter(t=>(!a||t.date>=a)&&(!b||t.date<=b)&&(S.f.account==='all'||(S.f.account==='__backtesting__'?t.tradeType==='Backtesting':t.acct===S.f.account))&&(S.f.symbol==='all'||t.symN===S.f.symbol)&&(S.f.setup==='all'||t.setupN===S.f.setup)&&((S.f.tradeType||'all')==='all'||t.tradeType===(S.f.tradeType==='backtesting'?'Backtesting':'Challenge (Live)')));
 }
 const view=()=>applyFilters(allTrades());
 function byDay(L){
@@ -1023,7 +1025,9 @@ function renderNav(){
 function filtersHtml(){
  const all=allTrades(),opts=(k,arr,label)=>'<select data-f="'+k+'" aria-label="'+label+'"><option value="all">'+label+'</option>'+arr.map(x=>'<option value="'+esc(x)+'"'+(S.f[k]===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
  const u=a=>[...new Set(a.filter(Boolean))].sort();
- return '<select data-f="period" aria-label="Period">'+PERIODS.map(p=>'<option value="'+p[0]+'"'+(S.f.period===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select>'+opts('account',u(all.map(t=>t.acct)),'All accounts')+opts('symbol',u(all.map(t=>t.symN)),'All symbols')+opts('setup',u(all.map(t=>t.setupN)),'All setups')+'<select data-f="tradeType" aria-label="Trade type"><option value="all"'+((S.f.tradeType||'all')==='all'?' selected':'')+'>All trade types</option><option value="challenge"'+(S.f.tradeType==='challenge'?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(S.f.tradeType==='backtesting'?' selected':'')+'>Backtesting</option></select>';
+ const accounts=u(all.map(t=>t.acct));
+ const accountOptions='<select data-f="account" aria-label="Account"><option value="all">All accounts</option>'+accounts.map(x=>'<option value="'+esc(x)+'"'+(S.f.account===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'<option value="__backtesting__"'+(S.f.account==='__backtesting__'?' selected':'')+'>Backtesting</option></select>';
+ return '<select data-f="period" aria-label="Period">'+PERIODS.map(p=>'<option value="'+p[0]+'"'+(S.f.period===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select>'+accountOptions+opts('symbol',u(all.map(t=>t.symN)),'All symbols')+opts('setup',u(all.map(t=>t.setupN)),'All setups')+'<select data-f="tradeType" aria-label="Trade type"><option value="all"'+((S.f.tradeType||'all')==='all'?' selected':'')+'>All trade types</option><option value="challenge"'+(S.f.tradeType==='challenge'?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(S.f.tradeType==='backtesting'?' selected':'')+'>Backtesting</option></select>';
 }
 function render(){
  if(!S.user||!S.settings)return;
@@ -1166,7 +1170,18 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='f_trade_type'){updateTradeTypeUI();return;}
  if(t.matches('[data-multi-check]')){syncMultiPicker(t.dataset.field);return;}
- if(t.dataset.f){S.f[t.dataset.f]=t.value;saveFilters();render();return}
+ if(t.dataset.f){
+  const key=t.dataset.f,value=t.value;
+  S.f[key]=value;
+  if(key==='account'){
+   if(value==='__backtesting__')S.f.tradeType='backtesting';
+   else if(value==='all')S.f.tradeType='all';
+   else S.f.tradeType='challenge';
+  }else if(key==='tradeType'){
+   S.f.account='all';
+  }
+  saveFilters();render();return
+ }
  if(t.matches('select[data-day]')){saveDay(t.dataset.day,{[t.dataset.field]:t.value||null},true);return}
  if(t.id&&t.id.startsWith('file-')){addDayShots(t.id.slice(5),t.files);t.value='';return}
  if(t.id==='csvFile'&&t.files[0]){readCsv(t.files[0]);return}
