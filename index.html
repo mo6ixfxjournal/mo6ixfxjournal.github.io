@@ -532,7 +532,7 @@ function enrich(t){
  let points=null;if(en!=null&&ex!=null)points=(dir==='short'?en-ex:ex-en);
  const tags=Array.isArray(t.tags)?t.tags:[];
  const accountName=String(t.account_name||'').trim();
- const tradeType=tags.includes('trade-type:backtesting')?'Backtesting':tags.includes('trade-type:challenge')?'Challenge (Live)':accountName.toLowerCase()==='10k challenge'?'Challenge (Live)':'';
+ const tradeType=tags.includes('trade-type:backtesting')?'Backtesting':tags.includes('trade-type:challenge')?'Challenge (Live)':['10k challenge','prop firm'].includes(accountName.toLowerCase())?'Challenge (Live)':'';
  return Object.assign({},t,{pnl,fees,net,r,rDerived,mist,emo,plan,dir,points,qty:num(t.quantity),dur:num(t.duration_minutes),
   date:String(t.trade_date||'').slice(0,10),time:t.entry_time?String(t.entry_time).slice(0,8):'',
   setupN:(t.setup||'').trim(),acct:(t.account_name||'').trim(),symN:(t.symbol||'').trim(),shots:Array.isArray(t.screenshot_paths)?t.screenshot_paths:[],tags,
