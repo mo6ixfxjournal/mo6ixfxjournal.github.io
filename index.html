@@ -894,7 +894,7 @@ function multiPickerHTML(field,label,options,current,key){
 }
 function syncMultiPicker(field){
  const root=$('#picker_'+field),hidden=$('#f_'+field);if(!root||!hidden)return;
- const checks=$('[data-multi-check][data-field="'+field+'"]'),selected=checks.filter(c=>c.checked).map(c=>c.value);
+ const checks=Array.from(root.querySelectorAll('[data-multi-check][data-field="'+field+'"]')),selected=checks.filter(c=>c.checked).map(c=>c.value);
  hidden.value=selected.join(', ');
  const count=$('.multi-count',root),preview=$('.multi-preview',root),chips=$('#selected_'+field);
  if(count)count.textContent=String(selected.length);
@@ -1143,8 +1143,8 @@ document.addEventListener('click',e=>{
   case 'add-option':{const k=t.dataset.key,v=$('#new_'+k).value.trim();if(v){S.settings[k]=S.settings[k]||[];if(!S.settings[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.settings[k].push(v);saveSettings(true);render()}break}
   case 'rm-option':{const k=t.dataset.key,i=Number(t.dataset.index);if(Number.isInteger(i)&&i>=0){S.settings[k]=(S.settings[k]||[]).filter((_,j)=>j!==i);saveSettings(true);render()}break}
   case 'multi-open':{const root=$('#picker_'+t.dataset.field);if(root){const open=!root.classList.contains('open');root.classList.toggle('open',open);t.setAttribute('aria-expanded',String(open));if(open){const q=$('#search_'+t.dataset.field);if(q)q.focus()}}break}
-  case 'multi-remove':{const field=t.dataset.field,root=$('#picker_'+field),v=t.dataset.value;if(root){const c=$('[data-multi-check][data-field="'+field+'"]').find(x=>x.value===v);if(c)c.checked=false;syncMultiPicker(field)}break}
-  case 'inline-add-option':{const k=t.dataset.key,field=t.dataset.field,input=$('#inline_'+field),v=input.value.trim();if(v){S.settings[k]=S.settings[k]||[];if(!S.settings[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.settings[k].push(v);saveSettings(true);const root=$('#picker_'+field);if(root){const opts=$('#options_'+field),prior=$('[data-multi-check][data-field="'+field+'"]').filter(c=>c.checked).map(c=>c.value);opts.innerHTML=S.settings[k].map(x=>'<label class="multi-option" data-multi-option="'+esc(x.toLowerCase())+'"><input type="checkbox" data-multi-check data-field="'+field+'" value="'+esc(x)+'"'+(prior.some(p=>p.toLowerCase()===x.toLowerCase())||x.toLowerCase()===v.toLowerCase()?' checked':'')+'><span>'+esc(x)+'</span></label>').join('');const c=$('#options_'+field+' [value="'+CSS.escape(v)+'"]');if(c)c.checked=true;syncMultiPicker(field);}input.value='';toast('Option added.');}break}
+  case 'multi-remove':{const field=t.dataset.field,root=$('#picker_'+field),v=t.dataset.value;if(root){const c=Array.from(root.querySelectorAll('[data-multi-check][data-field="'+field+'"]')).find(x=>x.value===v);if(c)c.checked=false;syncMultiPicker(field)}break}
+  case 'inline-add-option':{const k=t.dataset.key,field=t.dataset.field,input=$('#inline_'+field),v=input.value.trim();if(v){S.settings[k]=S.settings[k]||[];if(!S.settings[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.settings[k].push(v);saveSettings(true);const root=$('#picker_'+field);if(root){const opts=$('#options_'+field),prior=Array.from(root.querySelectorAll('[data-multi-check][data-field="'+field+'"]')).filter(c=>c.checked).map(c=>c.value);opts.innerHTML=S.settings[k].map(x=>'<label class="multi-option" data-multi-option="'+esc(x.toLowerCase())+'"><input type="checkbox" data-multi-check data-field="'+field+'" value="'+esc(x)+'"'+(prior.some(p=>p.toLowerCase()===x.toLowerCase())||x.toLowerCase()===v.toLowerCase()?' checked':'')+'><span>'+esc(x)+'</span></label>').join('');const c=Array.from(opts.querySelectorAll('[data-multi-check]')).find(x=>x.value.toLowerCase()===v.toLowerCase());if(c)c.checked=true;syncMultiPicker(field);}input.value='';toast('Option added.');}break}
   case 'new-note':{const n={id:uid(),title:'',body:'',updated:Date.now()};S.settings.notes.unshift(n);S.nbSel=n.id;saveSettings(true);render();break}
   case 'sel-note':S.nbSel=t.dataset.id;render();break;
   case 'del-note':if(confirm('Delete this note?')){S.settings.notes=S.settings.notes.filter(n=>n.id!==S.nbSel);S.nbSel=null;saveSettings(true);render()}break;
@@ -1170,7 +1170,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
  const t=e.target;
- if(t.matches('.multi-search')){const field=t.id.slice(7),q=t.value.trim().toLowerCase();$('[data-multi-option]',$('#options_'+field)).forEach(row=>{row.style.display=row.dataset.multiOption.includes(q)?'flex':'none'});return;}
+ if(t.matches('.multi-search')){const field=t.id.slice(7),q=t.value.trim().toLowerCase();Array.from($('#options_'+field).querySelectorAll('[data-multi-option]')).forEach(row=>{row.style.display=row.dataset.multiOption.includes(q)?'flex':'none'});return;}
  if(t.matches('textarea[data-day]')){saveDay(t.dataset.day,{[t.dataset.field]:t.value});return}
  if(t.dataset.play){S.settings.playbook[t.dataset.play]=t.value;saveSettings();return}
  if(t.dataset.nb){const n=S.settings.notes.find(x=>x.id===S.nbSel);if(n){n[t.dataset.nb]=t.value;n.updated=Date.now();saveSettings();if(t.dataset.nb==='title'){const b=$('.nl .on');if(b)b.textContent=t.value||'Untitled'}}return}
