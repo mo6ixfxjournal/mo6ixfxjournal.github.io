@@ -373,7 +373,7 @@ const S={cfg:{url:'',key:''},token:'',refresh:'',user:null,trades:[],days:{},set
 const DEFAULTS=()=>({
  mistakeTags:['Off-plan setup','Early entry','Chased entry','Moved stop','Cut winner early','Held loser too long','Oversized','Revenge trade','Overtrading'],
  emotionTags:['Calm','Confident','Hesitant','FOMO','Fearful','Frustrated'],
- instruments:{},fallback:{commission:'',risk:''},currency:'USD',setups:[],playbook:{},notes:[],reading:[],folders:['Winning Trades','Winning Entries','Losing Trades','Losing Entries']
+ instruments:{},accounts:[],poi1hOptions:['FVG','FEJ','CISD','Order Block','Breaker Block','Liquidity Sweep','Other'],execution5mOptions:['Sweep + MSS','Sweep + CISD','Displacement + FVG','MSS','CISD','FVG entry','Other'],fallback:{commission:'',risk:''},currency:'USD',setups:[],playbook:{},notes:[],reading:[],folders:['Winning Trades','Winning Entries','Losing Trades','Losing Entries']
 });
 const CUR={USD:'$',EUR:'€',GBP:'£',CAD:'C$',AUD:'A$',NZD:'NZ$',CHF:'CHF ',JPY:'¥',NGN:'₦',ZAR:'R ',INR:'₹',SGD:'S$',AED:'AED '};
 const sym=()=>CUR[(S.settings&&S.settings.currency)||'USD']||'$';
@@ -432,6 +432,11 @@ async function loadSettings(){
  try{const rows=await api('/rest/v1/journal_settings?select=data&user_id=eq.'+S.user.id);S.has.settings=true;data=rows[0]&&rows[0].data}
  catch(e){if(missingTable(e)){S.has.settings=false;data=lsGet('tjp_local_settings_'+S.user.id)}else{S.has.settings=true;toast('Could not load settings: '+e.message,true)}}
  S.settings=Object.assign(DEFAULTS(),data||{});
+ const legacy=[...new Set(S.trades.map(t=>String(t.account_name||'').trim()).filter(Boolean))];
+ S.settings.accounts=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
+ let changed=false;legacy.forEach(a=>{if(!S.settings.accounts.some(x=>String(x).toLowerCase()===a.toLowerCase())){S.settings.accounts.push(a);changed=true}});
+ ['poi1hOptions','execution5mOptions'].forEach(k=>{if(!Array.isArray(S.settings[k]))S.settings[k]=DEFAULTS()[k]});
+ if(changed)saveSettings(true);
 }
 let saveT={};
 function debounce(key,fn,ms=700){clearTimeout(saveT[key]);saveT[key]=setTimeout(fn,ms)}
@@ -805,13 +810,14 @@ function pgFolder(el,name){
 }
 
 /* ---------------- Settings ---------------- */
+function optionEditor(title,key,placeholder){const values=S.settings[key]||[];return '<div class="card"><h3 style="margin-bottom:8px">'+title+'</h3><div class="rowflex"><input id="new_'+key+'" placeholder="'+placeholder+'" style="max-width:280px"><button class="btn" data-act="add-option" data-key="'+key+'">Add</button></div><div class="list" style="margin-top:8px">'+(values.length?values.map(v=>'<div class="it"><span class="t">'+esc(v)+'</span><button class="btn sm danger" data-act="rm-option" data-key="'+key+'" data-name="'+esc(v)+'">Remove</button></div>').join(''):'<span class="note">No options added yet.</span>')+'</div></div>'}
 function pgConfig(el){
- const all=allTrades(),syms=[...new Set([...all.map(t=>t.symN).filter(Boolean),...Object.keys(S.settings.instruments)])].sort(),I=S.settings.instruments,fb=S.settings.fallback;
+ const all=allTrades(),syms=[...new Set(Object.keys(S.settings.instruments))].sort(),I=S.settings.instruments,fb=S.settings.fallback;
  const inp=(s,k,ph)=>'<input type="number" step="any" data-inst="'+esc(s)+'" data-k="'+k+'" value="'+esc((I[s]||{})[k]??'')+'" placeholder="'+ph+'">';
  el.innerHTML=((S.has.settings&&S.has.journal)?'':'<div class="banner"><b>Some settings are saved on this device only.</b> Run <code>journal_migration.sql</code> in Supabase to sync settings, notes, playbook, reading list and daily journal across devices.</div>')+
- '<div class="g2e"><div class="stack"><div class="card"><h3 style="margin-bottom:8px">Commissions &amp; risk by instrument</h3><p class="note">Used by “Calculate P&amp;L and R” in the trade form. <b>Commission</b> is round-turn per contract/share. <b>Default risk</b> is in price points, used when a trade has no stop. <b>$ per point</b> is what a 1-point move is worth. A setting for <code>ES</code> also applies to <code>ESZ6</code>. Nothing is pre-filled.</p>'+
+ '<div class="g2e"><div class="stack">'+optionEditor('Trading accounts','accounts','Add account, e.g. 10K challenge')+optionEditor('1H point-of-interest options','poi1hOptions','Add a 1H POI')+optionEditor('5M execution options','execution5mOptions','Add a 5M execution')+'<div class="card"><h3 style="margin-bottom:8px">Commissions &amp; risk by instrument</h3><p class="note">Used by “Calculate P&amp;L and R” in the trade form. <b>Commission</b> is round-turn per contract/share. <b>Default risk</b> is in price points, used when a trade has no stop. <b>$ per point</b> is what a 1-point move is worth. A setting for <code>ES</code> also applies to <code>ESZ6</code>. Nothing is pre-filled.</p>'+
  '<table class="inst"><thead><tr><th>Instrument</th><th>Commission</th><th>Default risk</th><th>Per point</th></tr></thead><tbody>'+(syms.length?syms.map(s=>'<tr><td>'+esc(s)+'</td><td>'+inp(s,'commission','0')+'</td><td>'+inp(s,'risk','—')+'</td><td>'+inp(s,'ppp','1')+'</td></tr>').join(''):'<tr><td colspan="4" class="muted">Instruments appear here from your trades.</td></tr>')+'</tbody></table>'+
- '<div class="rowflex" style="margin-top:12px"><input id="newInst" placeholder="Add instrument, e.g. ES" style="max-width:220px"><button class="btn" data-act="add-inst">Add</button></div>'+
+ '<div class="rowflex" style="margin-top:12px"><input id="newInst" placeholder="Add market, e.g. NAS100" style="max-width:220px"><button class="btn" data-act="add-inst">Add market</button></div>'+
  '<div class="fgrid" style="margin-top:16px;grid-template-columns:1fr 1fr"><label class="f">Fallback commission<input type="number" step="any" data-fb="commission" value="'+esc(fb.commission)+'" placeholder="0"></label><label class="f">Fallback default risk<input type="number" step="any" data-fb="risk" value="'+esc(fb.risk)+'" placeholder="none"></label></div></div>'+
  '<div class="card"><h3 style="margin-bottom:8px">Setups</h3><p class="note">One per line. These feed the setup filter, trade form suggestions and the Playbook.</p><textarea data-tags="setups" style="min-height:120px">'+esc(allSetups(all).join('\n'))+'</textarea></div></div>'+
  '<div class="stack"><div class="card"><h3 style="margin-bottom:8px">Currency</h3><p class="note">Changes the symbol shown on every P&amp;L number. It doesn’t convert anything, so pick the currency your account and records are in.</p><label class="f">Account currency<select id="cur">'+Object.keys(CUR).map(c=>'<option value="'+c+'"'+(S.settings.currency===c?' selected':'')+'>'+c+' ('+CUR[c].trim()+')</option>').join('')+'</select></label></div>'+
@@ -848,14 +854,15 @@ function openDetail(id){
  '<div class="lbl">Folders</div><div class="chips">'+fl.map(f=>'<button class="chip'+(t.folders.includes(f)?' on':'')+'" data-act="toggle-folder" data-id="'+esc(t.id)+'" data-folder="'+esc(f)+'">'+esc(f)+'</button>').join('')+'</div>'+
  '<div class="rowflex" style="margin-top:20px"><button class="btn primary" data-act="edit-trade" data-id="'+esc(t.id)+'">'+icon('edit')+' Edit</button><button class="btn danger" data-act="del-trade" data-id="'+esc(t.id)+'">'+icon('trash')+' Delete</button></div>',true);
 }
-const FIELDS=[['trade_date','Date','date'],['entry_time','Entry time','time'],['account_name','Account','text'],['symbol','Symbol','text'],['direction','Direction','sel:Long,Short'],['session','Session','sel:Asia,London,New York,Other'],['setup','Setup','setup'],['grade','Grade','grade'],['entry_price','Entry price','number'],['stop_loss','Stop loss','number'],['take_profit','Take profit','number'],['exit_price','Exit price','number'],['pnl','Profit / loss (gross)','number'],['fees','Fees','number'],['risk_amount','Risk amount','number'],['realised_r','Realised R','number'],['duration_minutes','Duration (minutes)','int'],['daily_bias','Daily bias','text'],['h1_poi','1H point of interest','text'],['m5_execution','5M execution','text'],['video_url','Video URL','url']];
+const FIELDS=[['trade_date','Date','date'],['entry_time','Entry time','time'],['account_name','Account','account'],['symbol','Market / symbol','market'],['direction','Direction','sel:Long,Short'],['session','Session','sel:Asia,London,New York,Other'],['setup','Setup','setup'],['grade','Grade','grade'],['entry_price','Entry price','number'],['stop_loss','Stop loss','number'],['take_profit','Take profit','number'],['exit_price','Exit price','number'],['pnl','Profit / loss (gross)','number'],['fees','Fees','number'],['risk_amount','Risk amount','number'],['realised_r','Realised R','number'],['duration_minutes','Duration (minutes)','int'],['daily_bias','Daily bias','sel:Bullish,Bearish,Neutral'],['h1_poi','1H point of interest','poi1h'],['m5_execution','5M execution','exec5m'],['video_url','Video URL','url']];
 const NUMERIC=new Set(['entry_price','stop_loss','take_profit','exit_price','pnl','fees','risk_amount','realised_r','duration_minutes','quantity']);
 function openForm(t){
  const raw=t?S.trades.find(x=>String(x.id)===String(t)):null;S.formShots=raw?[...(raw.screenshot_paths||[])]:[];S.formId=raw?raw.id:'';S.formRaw=raw;
  const v=k=>raw&&raw[k]!=null?raw[k]:'';
  const field=([k,l,ty])=>{
   let inner;
-  if(ty.startsWith('sel:'))inner='<select id="f_'+k+'">'+ty.slice(4).split(',').map(o=>'<option'+(String(v(k)).toLowerCase()===o.toLowerCase()?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+  if(ty==='account'||ty==='market'||ty==='poi1h'||ty==='exec5m'){const list=ty==='account'?S.settings.accounts:ty==='market'?Object.keys(S.settings.instruments):ty==='poi1h'?S.settings.poi1hOptions:S.settings.execution5mOptions;const current=String(v(k)||'');const opts=[...list];if(current&&!opts.some(x=>String(x).toLowerCase()===current.toLowerCase()))opts.unshift(current);inner='<select id="f_'+k+'"><option value="">Select '+(ty==='account'?'account':ty==='market'?'market':ty==='poi1h'?'1H point of interest':'5M execution')+'</option>'+opts.map(o=>'<option value="'+esc(o)+'"'+(current.toLowerCase()===String(o).toLowerCase()?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';}
+  else if(ty.startsWith('sel:'))inner='<select id="f_'+k+'"><option value="">—</option>'+ty.slice(4).split(',').map(o=>'<option'+(String(v(k)).toLowerCase()===o.toLowerCase()?' selected':'')+'>'+o+'</option>').join('')+'</select>';
   else if(ty==='grade')inner='<select id="f_'+k+'"><option value="">—</option>'+GRADES.map(g=>'<option'+(v(k)===g?' selected':'')+'>'+g+'</option>').join('')+'</select>';
   else if(ty==='setup')inner='<input id="f_'+k+'" list="setupList" value="'+esc(v(k))+'" placeholder="Setup name"><datalist id="setupList">'+allSetups(allTrades()).map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>';
   else inner='<input id="f_'+k+'" type="'+(ty==='int'?'number':ty)+'" '+(ty==='number'||ty==='int'?'step="'+(ty==='int'?'1':'any')+'" ':'')+'value="'+esc(k==='trade_date'&&!raw?today():(k==='entry_time'?String(v(k)).slice(0,8):v(k)))+'"'+(k==='trade_date'||k==='symbol'?' required':'')+'>';
@@ -882,12 +889,14 @@ function calcFromPrices(){
  const g=k=>num($('#f_'+k).value),en=g('entry_price'),ex=g('exit_price'),sl=g('stop_loss'),qty=S.has.quantity?(g('quantity')||1):1;
  const dir=$('#f_direction').value.toLowerCase(),sym=$('#f_symbol').value.trim(),I=instFor(sym)||{},ppp=num(I.ppp),m=$('#calcMsg');
  if(en==null||ex==null){m.textContent='Enter entry and exit price first.';m.className='note error';return}
+ if(dir!=='long'&&dir!=='short'){m.textContent='Choose Long or Short first.';m.className='note error';return}
+ if(sl!=null&&((dir==='long'&&sl>=en)||(dir==='short'&&sl<=en))){m.textContent=dir==='long'?'For a Long trade, stop loss must be below entry.':'For a Short trade, stop loss must be above entry.';m.className='note error';return}
  const pts=dir==='short'?en-ex:ex-en,out=[];
  if(ppp){$('#f_pnl').value=+(pts*ppp*qty).toFixed(2);out.push('P&L');
   if(!$('#f_fees').value&&num(I.commission)!=null){$('#f_fees').value=+(num(I.commission)*qty).toFixed(2);out.push('fees')}
   if(sl!=null){$('#f_risk_amount').value=+(Math.abs(en-sl)*ppp*qty).toFixed(2);out.push('risk')}}
- if(sl!=null&&en!==sl){$('#f_realised_r').value=+(pts/Math.abs(en-sl)).toFixed(2);out.push('R')}
- m.className='note '+(out.length?'success':'error');m.textContent=out.length?'Filled: '+out.join(', ')+'. Review before saving.':'Add a stop loss for R, or set “per point” for this symbol in Settings for P&L.';
+ if(sl!=null){$('#f_realised_r').value=+(pts/Math.abs(en-sl)).toFixed(2);out.push('realised R')}
+ m.className='note '+(out.length?'success':'error');m.textContent=out.length?'Calculated '+out.join(', ')+'. R uses the actual exit, entry and stop loss; take-profit is not used. Review before saving.':'Add a stop loss to calculate realised R, or set “per point” for this symbol in Settings for P&amp;L.';
 }
 async function submitTrade(e){
  e.preventDefault();const btn=$('#saveTrade'),msg=$('#formMsg');btn.disabled=true;msg.className='note';msg.textContent='Saving trade...';
@@ -1085,6 +1094,8 @@ document.addEventListener('click',e=>{
   case 'add-setup':{const v=$('#newSetup').value.trim();if(v&&!S.settings.setups.includes(v)){S.settings.setups.push(v);saveSettings(true);render()}break}
   case 'rm-setup':S.settings.setups=S.settings.setups.filter(x=>x!==t.dataset.name);saveSettings(true);render();break;
   case 'add-inst':{const v=$('#newInst').value.trim();if(v){S.settings.instruments[v]=S.settings.instruments[v]||{};saveSettings(true);render()}break}
+  case 'add-option':{const k=t.dataset.key,v=$('#new_'+k).value.trim();if(v){S.settings[k]=S.settings[k]||[];if(!S.settings[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.settings[k].push(v);saveSettings(true);render()}break}
+  case 'rm-option':{const k=t.dataset.key,n=t.dataset.name;if(confirm('Remove "'+n+'" from this dropdown? Existing trades will keep their saved value.')){S.settings[k]=(S.settings[k]||[]).filter(x=>x!==n);saveSettings(true);render()}break}
   case 'new-note':{const n={id:uid(),title:'',body:'',updated:Date.now()};S.settings.notes.unshift(n);S.nbSel=n.id;saveSettings(true);render();break}
   case 'sel-note':S.nbSel=t.dataset.id;render();break;
   case 'del-note':if(confirm('Delete this note?')){S.settings.notes=S.settings.notes.filter(n=>n.id!==S.nbSel);S.nbSel=null;saveSettings(true);render()}break;
