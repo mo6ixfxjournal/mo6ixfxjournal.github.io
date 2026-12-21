@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c0d1a">
-<title>Trade Journal Pro</title>
+<title>Trade Journal Pro</title>\n <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 rx=%2210%22 fill=%22%2307182b%22/%3E%3Cpath d=%22M5 8.5c5-2 10-1.2 15 2.2v22c-5-3.4-10-4.2-15-2.2zM35 8.5c-5-2-10-1.2-15 2.2v22c5-3.4 10-4.2 15-2.2z%22 fill=%22%2315243c%22 stroke=%22%23dce8f5%22 stroke-width=%221.8%22/%3E%3Cpath d=%22M9 24h3V18h3v6h3V14M23 25h3V16h3v9h3V12%22 fill=%22none%22 stroke=%22%2320e879%22 stroke-width=%222.4%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ label.f>span.h{font-weight:400;font-size:11.5px}
 .gate{min-height:100%;display:grid;place-items:center;padding:20px}
 .gate .box{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
 .brandrow{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#a78bfa,#6d5bf0);display:grid;place-items:center;color:#fff}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#07182b,#182b43);border:1px solid #31506b;display:grid;place-items:center;color:#fff;box-shadow:0 4px 12px #0005;overflow:hidden}.logo svg{width:31px;height:31px;display:block}
 .brand{font-size:19px;font-weight:700;letter-spacing:-.2px}
 .gate h2{margin:0 0 6px;font-size:20px}
 .gate .stack{display:grid;gap:12px;margin:14px 0}
@@ -289,7 +289,7 @@ table.inst td:first-child{font-weight:700}
 
 <!-- Step 1: connection -->
 <div id="setup" class="gate hidden"><div class="box">
- <div class="brandrow"><div class="logo" data-icon="trend"></div><div class="brand">Trade Journal Pro</div></div>
+ <div class="brandrow"><div class="logo" aria-label="Trade Journal Pro logo"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><path d="M5 8.5c5-2 10-1.2 15 2.2v22c-5-3.4-10-4.2-15-2.2z" fill="#101d34" stroke="#dce8f5" stroke-width="1.8" stroke-linejoin="round"/><path d="M35 8.5c-5-2-10-1.2-15 2.2v22c5-3.4 10-4.2 15-2.2z" fill="#15243c" stroke="#dce8f5" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 11v21" stroke="#dce8f5" stroke-width="1.5"/><path d="M9 24h3V18h3v6h3V14" fill="none" stroke="#20e879" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 25h3V16h3v9h3V12" fill="none" stroke="#f05262" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 34h26" stroke="#20e879" stroke-width="2" stroke-linecap="round"/></svg></div><div class="brand">Trade Journal Pro</div></div>
  <h2>Connect your journal</h2>
  <p class="note">Enter your existing Supabase project details. Use the Project URL and the publishable key only. Never enter a secret key or database password here.</p>
  <div class="stack">
@@ -301,7 +301,7 @@ table.inst td:first-child{font-weight:700}
 
 <!-- Step 2: sign in -->
 <div id="auth" class="gate hidden"><div class="box">
- <div class="brandrow"><div class="logo" data-icon="trend"></div><div class="brand">Trade Journal Pro</div></div>
+ <div class="brandrow"><div class="logo" aria-label="Trade Journal Pro logo"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><path d="M5 8.5c5-2 10-1.2 15 2.2v22c-5-3.4-10-4.2-15-2.2z" fill="#101d34" stroke="#dce8f5" stroke-width="1.8" stroke-linejoin="round"/><path d="M35 8.5c-5-2-10-1.2-15 2.2v22c5-3.4 10-4.2 15-2.2z" fill="#15243c" stroke="#dce8f5" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 11v21" stroke="#dce8f5" stroke-width="1.5"/><path d="M9 24h3V18h3v6h3V14" fill="none" stroke="#20e879" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 25h3V16h3v9h3V12" fill="none" stroke="#f05262" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 34h26" stroke="#20e879" stroke-width="2" stroke-linecap="round"/></svg></div><div class="brand">Trade Journal Pro</div></div>
  <h2>Sign in to your journal</h2>
  <div class="stack">
   <label class="f">Email<input id="email" type="email" autocomplete="email"></label>
@@ -314,7 +314,7 @@ table.inst td:first-child{font-weight:700}
 <!-- App -->
 <div id="shell" class="shell hidden">
  <aside class="side" id="side">
-  <div class="brandrow"><div class="logo" data-icon="trend"></div><div class="brand">Trading Journal</div></div>
+  <div class="brandrow"><div class="logo" aria-label="Trade Journal Pro logo"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><path d="M5 8.5c5-2 10-1.2 15 2.2v22c-5-3.4-10-4.2-15-2.2z" fill="#101d34" stroke="#dce8f5" stroke-width="1.8" stroke-linejoin="round"/><path d="M35 8.5c-5-2-10-1.2-15 2.2v22c5-3.4 10-4.2 15-2.2z" fill="#15243c" stroke="#dce8f5" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 11v21" stroke="#dce8f5" stroke-width="1.5"/><path d="M9 24h3V18h3v6h3V14" fill="none" stroke="#20e879" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 25h3V16h3v9h3V12" fill="none" stroke="#f05262" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 34h26" stroke="#20e879" stroke-width="2" stroke-linecap="round"/></svg></div><div class="brand">Trading Journal</div></div>
   <button class="btn primary addbtn" data-act="add-trade"><span data-icon="plus"></span> Add trades</button>
   <div class="navscroll">
    <nav class="nav" id="nav"></nav>
