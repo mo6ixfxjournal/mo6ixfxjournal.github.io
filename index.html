@@ -493,6 +493,7 @@ function saveSettings(immediate){
 /* ---------------- screenshots (private bucket, authenticated fetch) ---------------- */
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
 async function shotUrl(path){
+ if(/^https?:\\/\\//i.test(String(path||'')))return path;
  if(S.shot[path])return S.shot[path];
  const get=async u=>{const r=await fetch(S.cfg.url.replace(/\/$/,'')+u,{headers:{apikey:S.cfg.key,Authorization:'Bearer '+S.token}});if(!r.ok)throw new Error('x');return URL.createObjectURL(await r.blob())};
  try{return S.shot[path]=await get('/storage/v1/object/authenticated/trade-screenshots/'+encPath(path))}
@@ -928,7 +929,7 @@ function openForm(t){
  '<div class="lbl">Emotion</div><input id="f_emotion" value="'+esc(v('emotion'))+'" placeholder="Calm, impatient...">'+chips(S.settings.emotionTags,'f_emotion')+
  '<div class="lbl">Mistakes</div><textarea id="f_mistakes" style="min-height:60px" placeholder="Leave empty if you followed your plan">'+esc(v('mistakes'))+'</textarea>'+chips(S.settings.mistakeTags,'f_mistakes')+
  '<div class="lbl">Review</div><textarea id="f_review">'+esc(v('review'))+'</textarea><div class="lbl">Notes</div><textarea id="f_notes">'+esc(v('notes'))+'</textarea>'+
- '<div class="lbl">Screenshots</div><div class="thumbs" id="formShots"></div><label class="f" style="margin-top:10px">Add screenshots<input id="f_files" type="file" accept="image/*" multiple></label>'+
+ '<div class="lbl">Screenshots</div><div class="thumbs" id="formShots"></div><label class="f" style="margin-top:10px">Paste a screenshot link<input id="f_shot_url" type="url" placeholder="Paste a direct image URL or TradingView image link"></label><div class="rowflex" style="margin-top:7px"><button type="button" class="btn sm" data-act="add-shot-url">Add screenshot link</button><span class="note">You can also copy an image and press Ctrl + V here. Linked images do not use your upload data.</span></div><label class="f" style="margin-top:10px">Or upload screenshots from this device<input id="f_files" type="file" accept="image/*" multiple></label>'+
  '<div class="rowflex" style="margin-top:18px"><button class="btn primary" type="submit" id="saveTrade">Save trade</button><button type="button" class="btn" data-act="close">Cancel</button><span id="formMsg" class="note"></span></div></form>',true);
  refreshChips();renderFormShots();updateTradeTypeUI();
 }
@@ -1125,6 +1126,7 @@ document.addEventListener('click',e=>{
   case 'calc':calcFromPrices();break;
   case 'chip':{const inp=$('#'+t.dataset.target),cur=parseList(inp.value),v=t.dataset.v,i=cur.findIndex(x=>x.toLowerCase()===v.toLowerCase());if(i>=0)cur.splice(i,1);else cur.push(v);inp.value=inp.tagName==='TEXTAREA'?cur.join(', '):cur.join(', ');refreshChips();break}
   case 'rm-form-shot':e.stopPropagation();S.formShots.splice(+t.dataset.i,1);renderFormShots();break;
+  case 'add-shot-url':{const input=$('#f_shot_url'),url=(input.value||'').trim();if(!/^https?:\\/\\//i.test(url)){toast('Paste a valid image link starting with https://',true);break}if(!S.formShots.includes(url))S.formShots.push(url);input.value='';renderFormShots();break;}
   case 'lightbox':{e.stopPropagation();const lb=document.createElement('div');lb.className='modalwrap';lb.style.zIndex=95;lb.innerHTML='<div class="modal wide">'+mhead('Screenshot')+'<div class="lightbox"><img data-shot="'+esc(t.dataset.shot)+'" alt="Screenshot"></div></div>';lb.addEventListener('click',ev=>{if(ev.target===lb||ev.target.closest('[data-act="close"]')){ev.stopPropagation();lb.remove()}},true);document.body.appendChild(lb);hydrateIcons(lb);hydrateShots(lb);break}
   case 'unit':S.units[t.dataset.key]=t.dataset.val;render();break;
   case 'cal':S.month=new Date(S.month.getFullYear(),S.month.getMonth()+Number(t.dataset.d),1);render();break;
@@ -1206,8 +1208,13 @@ document.addEventListener('drop',e=>{const d=e.target.closest('.drop');if(d){e.p
 document.addEventListener('mouseover',e=>{const c=e.target.closest('[data-daycard]');if(c)S.jfocus=c.dataset.daycard});
 document.addEventListener('focusin',e=>{const c=e.target.closest&&e.target.closest('[data-daycard]');if(c)S.jfocus=c.dataset.daycard});
 document.addEventListener('paste',e=>{
- if(parseHash()[0]!=='journal'||!S.jfocus)return;
  const files=[...(e.clipboardData?e.clipboardData.files:[])].filter(f=>f.type.startsWith('image/'));
+ if(files.length&&$('#tradeForm')){
+  e.preventDefault();
+  (async()=>{try{const p=await uploadFiles(files);S.formShots.push(...p);renderFormShots();toast('Screenshot added to this trade')}catch(er){toast(er.message,true)}})();
+  return;
+ }
+ if(parseHash()[0]!=='journal'||!S.jfocus)return;
  if(files.length){e.preventDefault();addDayShots(S.jfocus,files)}
 });
 document.addEventListener('visibilitychange',()=>{
