@@ -893,6 +893,8 @@ function multiPickerHTML(field,label,options,current,key){
  const optionHTML=options.map(v=>'<label class="multi-option" data-multi-option="'+esc(String(v).toLowerCase())+'"><input type="checkbox" data-multi-check data-field="'+field+'" value="'+esc(v)+'"'+(selected.some(x=>x.toLowerCase()===String(v).toLowerCase())?' checked':'')+'><span>'+esc(v)+'</span></label>').join('');
  return '<input type="hidden" id="f_'+field+'" value="'+esc(selected.join(', '))+'"><div class="multi-picker" id="picker_'+field+'"><button type="button" class="multi-summary" data-act="multi-open" data-field="'+field+'" aria-expanded="false"><span class="multi-count">'+selected.length+'</span><span class="multi-preview">'+(selected.length?'<b>'+selected.length+' selected</b>':'<span class="multi-placeholder">Choose one or more options</span>')+'</span><span class="multi-chevron">⌄</span></button><div class="multi-selected" id="selected_'+field+'">'+chipHTML+'</div><div class="multi-menu"><input class="multi-search" type="search" id="search_'+field+'" placeholder="Search '+label.toLowerCase()+'..." autocomplete="off"><div class="multi-options" id="options_'+field+'">'+(optionHTML||'<div class="multi-empty">No options available.</div>')+'</div><div class="multi-add"><input id="inline_'+field+'" placeholder="Add a new option..." aria-label="Add a new '+label+'"><button type="button" class="btn sm" data-act="inline-add-option" data-key="'+key+'" data-field="'+field+'">Add option</button></div></div></div>';
 }
+function updateTradeTypeUI(){const type=$('#f_trade_type')?.value,account=$('#accountField');if(account)account.style.display=type==='backtesting'?'none':'';const field=$('#accountField');if(field){const select=$('#f_account_name');if(select)select.disabled=type==='backtesting';}}
+
 function syncMultiPicker(field){
  const root=$('#picker_'+field),hidden=$('#f_'+field);if(!root||!hidden)return;
  const checks=Array.from(root.querySelectorAll('[data-multi-check][data-field="'+field+'"]')),selected=checks.filter(c=>c.checked).map(c=>c.value);
@@ -913,12 +915,12 @@ function openForm(t){
   else if(ty==='grade')inner='<select id="f_'+k+'"><option value="">—</option>'+GRADES.map(g=>'<option'+(v(k)===g?' selected':'')+'>'+g+'</option>').join('')+'</select>';
   else if(ty==='setup')inner='<input id="f_'+k+'" list="setupList" value="'+esc(v(k))+'" placeholder="Setup name"><datalist id="setupList">'+allSetups(allTrades()).map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>';
   else inner='<input id="f_'+k+'" type="'+(ty==='int'?'number':ty)+'" '+(ty==='number'||ty==='int'?'step="'+(ty==='int'?'1':'any')+'" ':'')+'value="'+esc(k==='trade_date'&&!raw?today():(k==='entry_time'?String(v(k)).slice(0,8):v(k)))+'"'+(k==='trade_date'||k==='symbol'?' required':'')+'>';
-  return '<label class="f">'+l+inner+'</label>';
+  return '<label class="f"'+(ty==='account'?' id="accountField"':'')+'>'+ (ty==='account'?'Trading account (live trades)':l)+inner+'</label>';
  };
  const chips=(arr,id)=>'<div class="chips" data-chips="'+id+'">'+arr.map(x=>'<button type="button" class="chip" data-act="chip" data-target="'+id+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
  openModal(mhead(raw?'Edit trade':'Add trade')+
  (raw?'':'<p class="note" style="margin-top:-6px">Have a broker export? <a href="#" data-act="import">Import trades from CSV</a>.</p>')+
- '<form id="tradeForm" autocomplete="off"><div class="fgrid">'+FIELDS.map(field).join('')+'<label class="f">Trade type<select id="f_trade_type"><option value="">Select trade type</option><option value="challenge"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:challenge')?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:backtesting')?' selected':'')+'>Backtesting</option></select></label>'+(S.has.quantity?'<label class="f">Quantity / contracts<input id="f_quantity" type="number" step="any" value="'+esc(v('quantity'))+'"></label>':'')+
+ '<form id="tradeForm" autocomplete="off"><div class="fgrid">'+FIELDS.map(field).join('')+'<label class="f">Trade type<select id="f_trade_type"><option value="">Select trade type</option><option value="challenge"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:challenge')?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:backtesting')?' selected':'')+'>Backtesting</option></select><small class="note">Choose Challenge (Live) for trades you actually execute. Choose Backtesting for historical strategy tests.</small></label>'+(S.has.quantity?'<label class="f">Quantity / contracts<input id="f_quantity" type="number" step="any" value="'+esc(v('quantity'))+'"></label>':'')+
  (S.has.plan_followed?'<label class="f">Followed plan?<select id="f_plan_followed"><option value="">Auto (from mistakes / review)</option><option value="true"'+(raw&&raw.plan_followed===true?' selected':'')+'>Yes</option><option value="false"'+(raw&&raw.plan_followed===false?' selected':'')+'>No</option></select></label>':'')+
  '<label class="f">Tags (comma separated)<input id="f_tags" value="'+esc(((raw&&raw.tags)||[]).filter(x=>!String(x).startsWith('folder:')).join(', '))+'"></label></div>'+
  '<div class="rowflex" style="margin-top:12px"><button type="button" class="btn sm" data-act="calc">Calculate P&amp;L and R from prices</button><span class="note" id="calcMsg"></span></div>'+
@@ -927,7 +929,7 @@ function openForm(t){
  '<div class="lbl">Review</div><textarea id="f_review">'+esc(v('review'))+'</textarea><div class="lbl">Notes</div><textarea id="f_notes">'+esc(v('notes'))+'</textarea>'+
  '<div class="lbl">Screenshots</div><div class="thumbs" id="formShots"></div><label class="f" style="margin-top:10px">Add screenshots<input id="f_files" type="file" accept="image/*" multiple></label>'+
  '<div class="rowflex" style="margin-top:18px"><button class="btn primary" type="submit" id="saveTrade">Save trade</button><button type="button" class="btn" data-act="close">Cancel</button><span id="formMsg" class="note"></span></div></form>',true);
- refreshChips();renderFormShots();
+ refreshChips();renderFormShots();updateTradeTypeUI();
 }
 function chipList(id){return parseList($('#'+id).value)}
 function refreshChips(){$$('[data-chips]').forEach(w=>{const cur=chipList(w.dataset.chips).map(x=>x.toLowerCase());$$('.chip',w).forEach(c=>c.classList.toggle('on',cur.includes(c.dataset.v.toLowerCase())))})}
@@ -954,7 +956,7 @@ async function submitTrade(e){
   if(S.has.quantity){const q=$('#f_quantity').value;row.quantity=q===''?null:Number(q)}
   if(S.has.plan_followed){const p=$('#f_plan_followed').value;row.plan_followed=p===''?null:p==='true'}
   const keepFolders=((S.formRaw&&S.formRaw.tags)||[]).filter(x=>String(x).startsWith('folder:'));
-  const tradeType=$('#f_trade_type').value;row.tags=[...$('#f_tags').value.split(',').map(x=>x.trim()).filter(Boolean),...keepFolders,...(tradeType?['trade-type:'+tradeType]:[])];
+  const tradeType=$('#f_trade_type').value;if(tradeType==='challenge'&&!$('#f_account_name').value){throw new Error('Select the trading account for this live challenge trade.')}if(tradeType==='backtesting')row.account_name=null;row.tags=[...$('#f_tags').value.split(',').map(x=>x.trim()).filter(Boolean),...keepFolders,...(tradeType?['trade-type:'+tradeType]:[])];
   const files=[...$('#f_files').files];const up=files.length?await uploadFiles(files):[];
   row.screenshot_paths=[...S.formShots,...up];row.updated_at=new Date().toISOString();
   if(S.formId){await api('/rest/v1/trades?id=eq.'+encodeURIComponent(S.formId),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)})}
@@ -1161,6 +1163,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target;
+ if(t.id==='f_trade_type'){updateTradeTypeUI();return;}
  if(t.matches('[data-multi-check]')){syncMultiPicker(t.dataset.field);return;}
  if(t.dataset.f){S.f[t.dataset.f]=t.value;saveFilters();render();return}
  if(t.matches('select[data-day]')){saveDay(t.dataset.day,{[t.dataset.field]:t.value||null},true);return}
