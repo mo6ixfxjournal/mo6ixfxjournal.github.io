@@ -400,7 +400,7 @@ const S={cfg:{url:'',key:''},token:'',refresh:'',user:null,trades:[],days:{},set
  f:{period:'month',account:'all',symbol:'all',setup:'all'},units:{},hasR:false,
  month:new Date(),sort:{k:'date',dir:-1},tab:'all',charts:[],shot:{},lastLoad:0,jdate:null,nbSel:null};
 const DEFAULTS=()=>({
- mistakeTags:['Off-plan setup','Early entry','Chased entry','Moved stop','Cut winner early','Held loser too long','Oversized','Revenge trade','Overtrading'],
+ mistakeTags:['Off-plan setup','Early entry','Chased entry','Moved stop','Cut winner early','Held loser too long','Oversized','Revenge trade','Overtrading','Took extra trade beyond daily limit','Traded while frustrated','Moved SL to breakeven too early','Moved SL to lock profit too early','Moved SL further away from entry','Exited early out of fear','Changed profit target mid-trade','Entered without full confirmation','Ignored daily bias','Traded outside planned session','Risked more than planned','Took a low-quality setup','Failed to wait for candle close','Re-entered immediately after a loss','Entered without a valid 5M trigger'],
  emotionTags:['Calm','Confident','Hesitant','FOMO','Fearful','Frustrated'],
  instruments:{},accounts:[],poi1hOptions:['FVG','FEJ','CISD','Order Block','Breaker Block','Liquidity Sweep','Other'],execution5mOptions:['Sweep + MSS','Sweep + CISD','Displacement + FVG','MSS','CISD','FVG entry','Other'],fallback:{commission:'',risk:''},currency:'USD',setups:[],playbook:{},notes:[],reading:[],folders:['Winning Trades','Winning Entries','Losing Trades','Losing Entries']
 });
@@ -461,6 +461,7 @@ async function loadSettings(){
  try{const rows=await api('/rest/v1/journal_settings?select=data&user_id=eq.'+S.user.id);S.has.settings=true;data=rows[0]&&rows[0].data}
  catch(e){if(missingTable(e)){S.has.settings=false;data=lsGet('tjp_local_settings_'+S.user.id)}else{S.has.settings=true;toast('Could not load settings: '+e.message,true)}}
  S.settings=Object.assign(DEFAULTS(),data||{});
+ const defaultMistakes=DEFAULTS().mistakeTags;S.settings.mistakeTags=[...new Set([...(Array.isArray(S.settings.mistakeTags)?S.settings.mistakeTags:[]),...defaultMistakes])];
  S.settings.poi1hOptions=(S.settings.poi1hOptions||DEFAULTS().poi1hOptions).filter(x=>String(x).toLowerCase()!=='fej');
  const legacy=[...new Set(S.trades.map(t=>String(t.account_name||'').trim()).filter(Boolean))];
  S.settings.accounts=Array.isArray(S.settings.accounts)?S.settings.accounts:[];
