@@ -198,7 +198,7 @@ table.t .rt{text-align:right}
 .stats{display:grid;grid-template-columns:1fr 1fr;column-gap:34px}
 .stats .row{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
 .stats .row b{font-weight:700}
-.stats .row span:first-child{color:var(--text)}
+.stats .row span:first-child{color:var(--text)}\n.mini-track{height:5px;min-width:62px;background:var(--red-bg);border-radius:99px;overflow:hidden;margin-top:5px}.mini-track i{display:block;height:100%;background:var(--green);border-radius:99px}.analytics-table{min-width:650px}.analytics-table td:nth-child(2),.analytics-table td:nth-child(3),.analytics-table td:nth-child(4){text-align:center}
 
 /* ---------- settings / forms ---------- */
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
@@ -797,6 +797,36 @@ function pgReports(el){
  B('rD',grp(t=>t.dir?t.dir[0].toUpperCase()+t.dir.slice(1):null));B('rH',hours);
 }
 
+/* ---------------- Setup analytics ---------------- */
+function pgSetupAnalytics(el){
+ const all=allTrades(),L=applyFilters(all);
+ if(!all.length){el.innerHTML=noTrades();return}
+ if(!L.length){el.innerHTML=noPeriod();return}
+ const categories=[
+  {key:'setupN',title:'Overall setup performance',sub:'Your named trading setups'},
+  {key:'h1_poi',title:'1H POI performance',sub:'Point-of-interest types recorded on the one-hour chart'},
+  {key:'m5_execution',title:'5M confirmation performance',sub:'Entry confirmations recorded on the five-minute chart'}
+ ];
+ const metric=(n,v)=>'<span class="pill grey">'+n+': '+v+'</span>';
+ const panel=c=>{
+  const groups={};
+  L.forEach(t=>{
+   const vals=c.key==='setupN'?(t.setupN?[t.setupN]:[]):parseList(t[c.key]);
+   (vals.length?vals:['Unclassified']).forEach(v=>{const name=String(v).trim()||'Unclassified';(groups[name]=groups[name]||[]).push(t)});
+  });
+  const rows=Object.entries(groups).map(([name,trades])=>{
+   const st=stats(trades),decided=st.wins+st.loss;
+   const pct=decided?st.wins/decided*100:0;
+   return {name,st,pct};
+  }).sort((a,b)=>b.pct-a.pct||b.st.n-a.st.n);
+  const table=rows.map(({name,st,pct})=>'<tr><td><b>'+esc(name)+'</b><div class="note">'+st.n+' trade'+(st.n===1?'':'s')+'</div></td><td class="pos">'+st.wins+'</td><td class="neg">'+st.loss+'</td><td>'+st.be+'</td><td><b>'+fmtPct(pct)+'</b><div class="mini-track"><i style="width:'+pct+'%"></i></div></td><td class="'+cls(st.net)+'">'+money(st.net,true)+'</td></tr>').join('');
+  return '<div class="card"><div class="hd"><div><h3>'+c.title+'</h3><div class="note">'+c.sub+'</div></div><span class="pill grey">'+rows.length+' categories</span></div><div class="tscroll"><table class="t analytics-table"><thead><tr><th>Category</th><th class="pos">Wins</th><th class="neg">Losses</th><th>BE</th><th>Win rate</th><th>Net P&amp;L</th></tr></thead><tbody>'+table+'</tbody></table></div></div>';
+ };
+ el.innerHTML='<div class="card" style="margin-bottom:16px"><div class="hd"><h3>Setup Analytics</h3><span class="pill grey">'+L.length+' trades analysed</span></div><p class="note" style="margin:0">Compare the results of your overall setups, one-hour points of interest and five-minute entry confirmations. The page follows the date, account, market and trade-type filters above.</p></div>'+
+ '<div class="stack">'+categories.map(panel).join('')+'</div>'+
+ '<p class="note" style="margin-top:12px">Win rate is calculated from winning and losing trades; breakeven trades are shown separately and excluded from the win-rate denominator. If a trade has multiple POIs or confirmations selected, it is counted once in each selected category, so category totals can exceed the number of trades analysed. Unclassified trades are shown separately.</p>';
+}
+
 /* ---------------- Progress tracker ---------------- */
 function pgProgress(el){
  const all=allTrades();S.hasR=all.some(t=>t.r!=null);
@@ -1013,7 +1043,7 @@ async function doImport(){
 }
 
 /* ---------------- routing / shell ---------------- */
-const ROUTES={dashboard:['Dashboard','dash',1,pgDashboard],journal:['Daily Journal','journal',1,pgJournal],trades:['Trade Log','list',1,pgTrades],reports:['Reports','bars',1,pgReports],playbook:['Playbook','bookmark',0,pgPlaybook],progress:['Progress Tracker','check',1,pgProgress],notebook:['Notebook','note',0,pgNotebook],reading:['Reading List','book',0,pgReading],config:['Settings','gear',0,pgConfig]};
+const ROUTES={dashboard:['Dashboard','dash',1,pgDashboard],journal:['Daily Journal','journal',1,pgJournal],trades:['Trade Log','list',1,pgTrades],reports:['Reports','bars',1,pgReports],setupAnalytics:['Setup Analytics','chart-no-axes-combined',1,pgSetupAnalytics],playbook:['Playbook','bookmark',0,pgPlaybook],progress:['Progress Tracker','check',1,pgProgress],notebook:['Notebook','note',0,pgNotebook],reading:['Reading List','book',0,pgReading],config:['Settings','gear',0,pgConfig]};
 const FIC={'Winning Trades':'trophy','Winning Entries':'target','Losing Trades':'down','Losing Entries':'xcircle'};
 function parseHash(){const h=decodeURIComponent((location.hash||'#dashboard').slice(1));const [a,...b]=h.split('/');return [ROUTES[a]||a==='folder'?a:'dashboard',b.join('/')]}
 function renderNav(){
