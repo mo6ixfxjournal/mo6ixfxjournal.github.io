@@ -549,7 +549,7 @@ function enrich(t){
  return Object.assign({},t,{pnl,fees,net,r,rDerived,mist,emo,plan,dir,points,qty:num(t.quantity),dur:num(t.duration_minutes),
   date:String(t.trade_date||'').slice(0,10),time:t.entry_time?String(t.entry_time).slice(0,8):'',
   setupN:(t.setup||'').trim(),acct:(t.account_name||'').trim(),symN:(t.symbol||'').trim(),shots:Array.isArray(t.screenshot_paths)?t.screenshot_paths:[],tags,
-  folders:tags.filter(x=>String(x).startsWith('folder:')).map(x=>x.slice(7)),tradeType,plainTags:tags.filter(x=>!String(x).startsWith('folder:')&&!String(x).startsWith('trade-type:')&&!String(x).startsWith('tf:')&&!String(x).startsWith('poi-htf:')&&!String(x).startsWith('poi-entry:')&&!String(x).startsWith('exit-time:'))});
+  folders:tags.filter(x=>String(x).startsWith('folder:')).map(x=>x.slice(7)),tradeType,plainTags:tags.filter(x=>!String(x).startsWith('folder:')&&!String(x).startsWith('trade-type:')&&!String(x).startsWith('tf:')&&!String(x).startsWith('poi-htf:')&&!String(x).startsWith('poi-entry:')&&!String(x).startsWith('exit-time:')&&!String(x).startsWith('be:'))});
 }
 const cmpChrono=(a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time);
 function allTrades(){return S.trades.map(enrich)}
