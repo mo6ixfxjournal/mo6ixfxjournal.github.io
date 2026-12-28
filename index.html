@@ -918,7 +918,7 @@ function openDetail(id){
  '<div class="lbl">Folders</div><div class="chips">'+fl.map(f=>'<button class="chip'+(t.folders.includes(f)?' on':'')+'" data-act="toggle-folder" data-id="'+esc(t.id)+'" data-folder="'+esc(f)+'">'+esc(f)+'</button>').join('')+'</div>'+
  '<div class="rowflex" style="margin-top:20px"><button class="btn primary" data-act="edit-trade" data-id="'+esc(t.id)+'">'+icon('edit')+' Edit</button><button class="btn danger" data-act="del-trade" data-id="'+esc(t.id)+'">'+icon('trash')+' Delete</button></div>',true);
 }
-const FIELDS=[['trade_date','Date','date'],['entry_time','Entry time','time'],['account_name','Account','account'],['symbol','Market / symbol','market'],['direction','Direction','sel:Long,Short'],['session','Session','sel:Asia,London,New York,Other'],['setup','Setup','setup'],['grade','Grade','grade'],['entry_price','Entry price','number'],['stop_loss','Stop loss','number'],['take_profit','Take profit','number'],['exit_price','Exit price','number'],['pnl','Profit / loss (gross)','number'],['fees','Fees','number'],['risk_amount','Risk amount','number'],['realised_r','Realised R','number'],['duration_minutes','Duration (minutes)','int'],['daily_bias','Daily bias','sel:Bullish,Bearish,Neutral'],['h1_poi','1H point of interest','poi1h'],['m5_execution','5M execution','exec5m'],['video_url','Video URL','url']];
+const FIELDS=[['trade_date','Date','date'],['entry_time','Entry time','time'],['account_name','Account','account'],['symbol','Market / symbol','market'],['direction','Direction','sel:Long,Short'],['session','Session','sel:Asia,London,New York,Other'],['setup','Setup','setup'],['grade','Grade','grade'],['entry_price','Entry price','number'],['stop_loss','Stop loss','number'],['take_profit','Take profit','number'],['exit_price','Exit price','number'],['pnl','Profit / loss (gross)','number'],['fees','Fees','number'],['risk_amount','Risk amount','number'],['realised_r','Realised R','number'],['duration_minutes','Duration (minutes)','int'],['daily_bias','Higher-timeframe bias','sel:Bullish,Bearish,Neutral'],['h1_poi','POI','poi1h'],['m5_execution','Entry confirmation','exec5m'],['video_url','Video URL','url']];
 const NUMERIC=new Set(['entry_price','stop_loss','take_profit','exit_price','pnl','fees','risk_amount','realised_r','duration_minutes','quantity']);
 
 function multiPickerHTML(field,label,options,current,key){
@@ -939,6 +939,17 @@ function syncMultiPicker(field){
  if(chips)chips.innerHTML=selected.map(v=>'<span class="multi-chip">'+esc(v)+'<button type="button" data-act="multi-remove" data-field="'+field+'" data-value="'+esc(v)+'" aria-label="Remove '+esc(v)+'">×</button></span>').join('');
 }
 
+function tfMeta(tags,key,fallback){const p=(tags||[]).find(x=>String(x).startsWith('tf:'+key+':'));return p?String(p).slice(('tf:'+key+':').length):fallback}
+const TF_PRESETS={'1D-1H-5M':{bias:'1D',poi:'1H',entry:'5M'},'4H-15M-2M':{bias:'4H',poi:'15M',entry:'2M'}};
+const TF_OPTIONS=['1D','4H','1H','30M','15M','5M','2M','1M'];
+function timeframeControls(raw){
+ const tags=raw&&Array.isArray(raw.tags)?raw.tags:[];
+ const bias=tfMeta(tags,'bias','1D'),poi=tfMeta(tags,'poi','1H'),entry=tfMeta(tags,'entry','5M');
+ const model=(bias==='1D'&&poi==='1H'&&entry==='5M')?'1D-1H-5M':(bias==='4H'&&poi==='15M'&&entry==='2M')?'4H-15M-2M':'custom';
+ const opts=(id,val)=>'<select id="'+id+'">'+TF_OPTIONS.map(x=>'<option value="'+x+'"'+(x===val?' selected':'')+'>'+x+'</option>').join('')+'</select>';
+ return '<div class="fgrid" style="margin-bottom:14px"><label class="f">Timeframe model<select id="f_tf_model"><option value="1D-1H-5M"'+(model==='1D-1H-5M'?' selected':'')+'>1D → 1H → 5M</option><option value="4H-15M-2M"'+(model==='4H-15M-2M'?' selected':'')+'>4H → 15M → 2M</option><option value="custom"'+(model==='custom'?' selected':'')+'>Custom</option></select><small class="note">Choose the model used for this trade.</small></label><label class="f">Higher-timeframe bias '+opts('f_bias_tf',bias)+'</label><label class="f">POI timeframe '+opts('f_poi_tf',poi)+'</label><label class="f">Entry timeframe '+opts('f_entry_tf',entry)+'</label></div>';
+}
+function syncTimeframePreset(){const m=$('#f_tf_model')?.value,p=TF_PRESETS[m];if(!p)return;$('#f_bias_tf').value=p.bias;$('#f_poi_tf').value=p.poi;$('#f_entry_tf').value=p.entry;}
 function openForm(t){
  const raw=t?S.trades.find(x=>String(x.id)===String(t)):null;S.formShots=raw?[...(raw.screenshot_paths||[])]:[];S.formId=raw?raw.id:'';S.formRaw=raw;
  const v=k=>raw&&raw[k]!=null?raw[k]:'';
@@ -954,9 +965,9 @@ function openForm(t){
  const chips=(arr,id)=>'<div class="chips" data-chips="'+id+'">'+arr.map(x=>'<button type="button" class="chip" data-act="chip" data-target="'+id+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
  openModal(mhead(raw?'Edit trade':'Add trade')+
  (raw?'':'<p class="note" style="margin-top:-6px">Have a broker export? <a href="#" data-act="import">Import trades from CSV</a>.</p>')+
- '<form id="tradeForm" autocomplete="off"><div class="fgrid">'+FIELDS.map(field).join('')+'<label class="f">Trade type<select id="f_trade_type"><option value="">Select trade type</option><option value="challenge"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:challenge')?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:backtesting')?' selected':'')+'>Backtesting</option></select><small class="note">Choose Challenge (Live) for trades you actually execute. Choose Backtesting for historical strategy tests.</small></label>'+(S.has.quantity?'<label class="f">Quantity / contracts<input id="f_quantity" type="number" step="any" value="'+esc(v('quantity'))+'"></label>':'')+
+ '<form id="tradeForm" autocomplete="off">'+timeframeControls(raw)+'<div class="fgrid">'+FIELDS.map(field).join('')+'<label class="f">Trade type<select id="f_trade_type"><option value="">Select trade type</option><option value="challenge"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:challenge')?' selected':'')+'>Challenge (Live)</option><option value="backtesting"'+(v('tags')&&Array.isArray(v('tags'))&&v('tags').includes('trade-type:backtesting')?' selected':'')+'>Backtesting</option></select><small class="note">Choose Challenge (Live) for trades you actually execute. Choose Backtesting for historical strategy tests.</small></label>'+(S.has.quantity?'<label class="f">Quantity / contracts<input id="f_quantity" type="number" step="any" value="'+esc(v('quantity'))+'"></label>':'')+
  (S.has.plan_followed?'<label class="f">Followed plan?<select id="f_plan_followed"><option value="">Auto (from mistakes / review)</option><option value="true"'+(raw&&raw.plan_followed===true?' selected':'')+'>Yes</option><option value="false"'+(raw&&raw.plan_followed===false?' selected':'')+'>No</option></select></label>':'')+
- '<label class="f">Tags (comma separated)<input id="f_tags" value="'+esc(((raw&&raw.tags)||[]).filter(x=>!String(x).startsWith('folder:')).join(', '))+'"></label></div>'+
+ '<label class="f">Tags (comma separated)<input id="f_tags" value="'+esc(((raw&&raw.tags)||[]).filter(x=>!String(x).startsWith('folder:')&&!String(x).startsWith('tf:')).join(', '))+'"></label></div>'+
  '<div class="rowflex" style="margin-top:12px"><button type="button" class="btn sm" data-act="calc">Calculate P&amp;L and R from prices</button><span class="note" id="calcMsg"></span></div>'+
  '<div class="lbl">Emotion</div><input id="f_emotion" value="'+esc(v('emotion'))+'" placeholder="Calm, impatient...">'+chips(S.settings.emotionTags,'f_emotion')+
  '<div class="lbl">Mistakes</div><textarea id="f_mistakes" style="min-height:60px" placeholder="Leave empty if you followed your plan">'+esc(v('mistakes'))+'</textarea>'+chips(S.settings.mistakeTags,'f_mistakes')+
@@ -990,7 +1001,7 @@ async function submitTrade(e){
   if(S.has.quantity){const q=$('#f_quantity').value;row.quantity=q===''?null:Number(q)}
   if(S.has.plan_followed){const p=$('#f_plan_followed').value;row.plan_followed=p===''?null:p==='true'}
   const keepFolders=((S.formRaw&&S.formRaw.tags)||[]).filter(x=>String(x).startsWith('folder:'));
-  const tradeType=$('#f_trade_type').value;if(tradeType==='challenge'&&!$('#f_account_name').value){throw new Error('Select the trading account for this live challenge trade.')}if(tradeType==='backtesting')row.account_name=null;row.tags=[...$('#f_tags').value.split(',').map(x=>x.trim()).filter(Boolean),...keepFolders,...(tradeType?['trade-type:'+tradeType]:[])];
+  const tradeType=$('#f_trade_type').value;if(tradeType==='challenge'&&!$('#f_account_name').value){throw new Error('Select the trading account for this live challenge trade.')}if(tradeType==='backtesting')row.account_name=null;const keepOtherTags=((S.formRaw&&S.formRaw.tags)||[]).filter(x=>!String(x).startsWith('folder:')&&!String(x).startsWith('trade-type:')&&!String(x).startsWith('tf:'));const tfTags=['tf:bias:'+$('#f_bias_tf').value,'tf:poi:'+$('#f_poi_tf').value,'tf:entry:'+$('#f_entry_tf').value];const model=$('#f_tf_model').value;row.tags=[...$('#f_tags').value.split(',').map(x=>x.trim()).filter(Boolean),...keepOtherTags,...keepFolders,...(tradeType?['trade-type:'+tradeType]:[]),...tfTags];
   const files=[...$('#f_files').files];const up=files.length?await uploadFiles(files):[];
   row.screenshot_paths=[...S.formShots,...up];row.updated_at=new Date().toISOString();
   if(S.formId){await api('/rest/v1/trades?id=eq.'+encodeURIComponent(S.formId),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)})}
@@ -1201,6 +1212,8 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target;
+ if(t.id==='f_tf_model'){syncTimeframePreset();return;}
+ if(['f_bias_tf','f_poi_tf','f_entry_tf'].includes(t.id)){const m=$('#f_tf_model');const p=TF_PRESETS[m.value];if(!p||p.bias!==$('#f_bias_tf').value||p.poi!==$('#f_poi_tf').value||p.entry!==$('#f_entry_tf').value)m.value='custom';return;}
  if(t.id==='f_trade_type'){updateTradeTypeUI();return;}
  if(t.matches('[data-multi-check]')){syncMultiPicker(t.dataset.field);return;}
  if(t.dataset.f){
