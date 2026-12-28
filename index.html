@@ -940,7 +940,10 @@ function syncMultiPicker(field){
 }
 
 function tfMeta(tags,key,fallback){const p=(tags||[]).find(x=>String(x).startsWith('tf:'+key+':'));return p?String(p).slice(('tf:'+key+':').length):fallback}
-function poiMeta(tags,slot){return (tags||[]).filter(x=>String(x).startsWith('poi-'+slot+':')).map(x=>String(x).slice(('poi-'+slot+':').length))}\nfunction exitTimeMeta(tags){const p=(tags||[]).find(x=>String(x).startsWith('exit-time:'));return p?String(p).slice(10):''}\nfunction durationBetween(start,end){if(!start||!end)return null;const mins=s=>{const a=String(s).split(':').map(Number);return (a[0]||0)*60+(a[1]||0)+(a[2]||0)/60};let d=mins(end)-mins(start);if(d<0)d+=1440;return Math.round(d)}\nfunction updateDurationPreview(){const a=$('#f_entry_time')?.value,b=$('#f_exit_time')?.value,out=$('#f_duration_preview');if(!out)return;const d=durationBetween(a,b);out.value=d==null?'':String(d);out.placeholder=d==null?'Enter entry and exit times':'';}
+function poiMeta(tags,slot){return (tags||[]).filter(x=>String(x).startsWith('poi-'+slot+':')).map(x=>String(x).slice(('poi-'+slot+':').length))}
+function exitTimeMeta(tags){const p=(tags||[]).find(x=>String(x).startsWith('exit-time:'));return p?String(p).slice(10):''}
+function durationBetween(start,end){if(!start||!end)return null;const mins=s=>{const a=String(s).split(':').map(Number);return (a[0]||0)*60+(a[1]||0)+(a[2]||0)/60};let d=mins(end)-mins(start);if(d<0)d+=1440;return Math.round(d)}
+function updateDurationPreview(){const a=$('#f_entry_time')?.value,b=$('#f_exit_time')?.value,out=$('#f_duration_preview');if(!out)return;const d=durationBetween(a,b);out.value=d==null?'':String(d);out.placeholder=d==null?'Enter entry and exit times':'';}
 const TF_PRESETS={'1D-1H-5M':{bias:'1D',poi:'1H',entry:'5M'},'4H-15M-2M':{bias:'4H',poi:'15M',entry:'2M'}};
 const TF_OPTIONS=['1D','4H','1H','30M','15M','5M','2M','1M'];
 function timeframeControls(raw){
